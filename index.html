@@ -85,6 +85,19 @@ td.num,th.num{text-align:right;white-space:nowrap}
 .list{display:grid;gap:10px}
 .item{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:#fff;border-radius:18px;padding:12px 16px}
 .item div{flex:1 1 240px}.item small{color:var(--soft);display:block}
+.cal{margin-top:22px;background:#fff;border-radius:22px;padding:14px}
+.calhead{display:flex;align-items:center;justify-content:space-between;gap:10px}.calhead h3{margin:0}.calhead .btn{font-size:24px;min-width:48px;justify-content:center;background:var(--card)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--soft);margin:6px 0 10px}.legend span{display:flex;align-items:center;gap:6px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dn{font:500 12px Poppins;color:var(--soft);text-align:center;padding:4px 0}
+.dd{min-height:86px;background:var(--card);border-radius:12px;padding:4px 5px;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.dd b{font-size:12px;font-weight:600}.dd.pusty{background:transparent}.dd.dzis{outline:2px solid var(--ink)}
+.dd .ev{display:block;width:100%;text-align:left;border:0;border-radius:6px;padding:2px 5px;font:400 11px/1.3 Poppins;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;color:#fff;min-height:0}
+i.ev,span.ev{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px}
+.ev.pis{background:var(--or)}.ev.st{background:var(--ink)}.ev.ko{background:var(--bad)}
+@media(max-width:600px){.dd{min-height:52px}.dd .ev{font-size:0;height:7px;padding:0}}
+.nab small{display:block;margin-top:2px}.blink{outline:3px solid var(--or)}
+.nabed{background:var(--card);flex-direction:column;align-items:stretch}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:10px 22px;font:400 15px Poppins;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9;max-width:92vw;text-align:center}
 #toast.on{opacity:1}
 .gate{max-width:560px;margin:6vh auto}
@@ -150,6 +163,7 @@ footer{color:var(--soft);font-size:13px;padding:10px 0 40px;text-align:center}
     <button data-v="3" data-n="3">Treść wniosku</button>
     <button data-v="4" data-n="4">Budżet</button>
     <button data-v="5" data-n="5">Word</button>
+    <button data-v="7" data-n="▦">Kalendarz naborów</button>
     <button data-v="6" data-n="⚙">Ustawienia</button>
   </nav>
 
@@ -269,6 +283,27 @@ footer{color:var(--soft);font-size:13px;padding:10px 0 40px;text-align:center}
     <p class="note" id="docxSt"></p>
   </section>
 
+  <!-- 7 KALENDARZ -->
+  <section class="card view" data-view="7">
+    <h2>Kalendarz <mark>naborów</mark></h2>
+    <p class="note">Asystent wyszukuje w internecie trwające i zapowiedziane nabory (Fundusze Europejskie, programy regionalne, NIW-CRSO, PFRON, programy ministerialne, Erasmus+, fundacje) i wpisuje je do kalendarza razem z datą, kiedy zacząć pisać. Daty sprawdzaj zawsze w ogłoszeniu – link jest przy każdym naborze.</p>
+    <label for="k_kto">Kto aplikuje i czego szukamy</label>
+    <textarea id="k_kto" rows="3" placeholder="np. stowarzyszenie działające na rzecz osób z niepełnosprawnościami, aktywizacja zawodowa, partnerstwo z firmą szkoleniową"></textarea>
+    <div class="g3">
+      <div><label for="k_obszar">Województwo / obszar</label><input id="k_obszar" placeholder="np. pomorskie"></div>
+      <div><label for="k_lead">Zacznij pisać – dni przed końcem naboru</label><input id="k_lead" type="number" min="3" max="180" step="1"></div>
+      <div><label for="k_auto">Sprawdzanie po uruchomieniu</label><select id="k_auto"><option value="1">raz w tygodniu</option><option value="0">tylko ręcznie</option></select></div>
+    </div>
+    <div class="row" style="margin-top:16px"><button class="btn" id="k_szukaj">Wyszukaj nabory</button><button class="btn plain sm ghost" id="k_dodaj">+ Dodaj nabór ręcznie</button><button class="btn ghost sm" id="k_ics">Dodaj do kalendarza Google/Outlook (.ics)</button><span class="note" id="k_st"></span></div>
+    <div class="cal">
+      <div class="calhead"><button class="btn plain sm ghost" id="k_prev" aria-label="Poprzedni miesiąc">‹</button><h3 id="k_mies"></h3><button class="btn plain sm ghost" id="k_next" aria-label="Następny miesiąc">›</button></div>
+      <div class="legend"><span><i class="ev pis"></i>zacznij pisać</span><span><i class="ev st"></i>start naboru</span><span><i class="ev ko"></i>koniec naboru</span></div>
+      <div class="grid" id="k_grid"></div>
+    </div>
+    <div class="list" id="k_list" style="margin-top:18px"></div>
+    <p class="src" id="k_src"></p>
+  </section>
+
   <!-- 6 USTAWIENIA -->
   <section class="card view" data-view="6">
     <h2>Ustawienia asystenta</h2>
@@ -329,7 +364,7 @@ const OPT=()=>Object.assign({api:'',model:'claude-opus-5-5',ws:'1'},LS.get('wizj
 
 /* ---------- widoki ---------- */
 function go(v){view=+v;$$('.view').forEach(s=>s.classList.toggle('hide',+s.dataset.view!==view));$$('#steps button').forEach(b=>b.classList.toggle('on',+b.dataset.v===view));
-  if(view===0)loadList();if(view===6){const o=OPT();$('#o_api').value=o.api;$('#o_model').value=o.model;$('#o_ws').value=o.ws}}
+  if(view===0)loadList();if(view===7)renderKal();if(view===6){const o=OPT();$('#o_api').value=o.api;$('#o_model').value=o.model;$('#o_ws').value=o.ws}}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go],[data-v]');if(g){go(g.dataset.go??g.dataset.v);if(g.dataset.go)$('#steps').scrollIntoView({behavior:'smooth'})}});
 
 /* ---------- formularz ---------- */
@@ -386,7 +421,7 @@ async function ask(prompt,o={}){
   const opt=OPT();if(!opt.api){go(6);throw{message:'Wpisz klucz API w Ustawieniach.'}}
   const body={model:opt.model,max_tokens:16000,output_config:{effort:o.effort||(o.modelTier==='complex'?'high':'medium')},fallbacks:'default',
     messages:[{role:'user',content:prompt}]};
-  if(o.webSearch&&opt.ws==='1')body.tools=[{type:'web_search_20260318',name:'web_search',max_uses:6,user_location:{type:'approximate',country:'PL'}}];
+  if(o.webSearch&&opt.ws==='1')body.tools=[{type:'web_search_20260318',name:'web_search',max_uses:o.maxUses||6,user_location:{type:'approximate',country:'PL'}}];
   const sources=[];let text='';
   for(let turn=0;turn<4;turn++){
     let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':opt.api,'anthropic-version':'2023-06-01',
@@ -403,7 +438,7 @@ async function ask(prompt,o={}){
   }
   return{text,sources}}
 async function askJSON(prompt,o){const r=await ask(prompt+'\n\nZwróć wyłącznie poprawny JSON, bez komentarzy i bez bloku kodu.',o);
-  const t=r.text,a=t.indexOf('{'),b=t.lastIndexOf('}');try{return JSON.parse(t.slice(a,b+1))}catch(e){throw{message:'Asystent zwrócił odpowiedź w nieoczekiwanym formacie. Spróbuj ponownie.'}}}
+  askJSON.src=r.sources;const t=r.text,a=t.indexOf('{'),b=t.lastIndexOf('}');try{return JSON.parse(t.slice(a,b+1))}catch(e){throw{message:'Asystent zwrócił odpowiedź w nieoczekiwanym formacie. Spróbuj ponownie.'}}}
 const WS=true;
 const clean=t=>String(t||'').replace(/\*\*(.+?)\*\*/g,'$1').replace(/^#+\s*/gm,'').replace(/^\s*[*•]\s+/gm,'– ').trim();
 function kontekst(withSecs){const f=S.f,L=[
@@ -520,6 +555,72 @@ $('#docxBtn').onclick=async()=>{const st=$('#docxSt');try{if(!window.JSZip)throw
 $('#copyAll').onclick=async()=>{const t=[S.f.tytul||'',...S.sek.map((s,i)=>`${i+1}. ${s.t}\n\n${s.txt}`)].join('\n\n');
   try{await navigator.clipboard.writeText(t);toast('Skopiowano treść wniosku.')}catch(e){toast('Przeglądarka nie pozwoliła skopiować.')}};
 
+/* ---------- kalendarz naborów ---------- */
+const KO=()=>Object.assign({kto:'',obszar:'',lead:42,auto:'1',ost:0,zrodla:[]},LS.get('wizjo.kal',{}));
+const kSet=o=>LS.set('wizjo.kal',Object.assign(KO(),o));
+const NAB=()=>LS.get('wizjo.nabory',[]);
+const dISO=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const pD=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
+const plD=s=>{const d=pD(s);return d?d.toLocaleDateString('pl-PL',{day:'numeric',month:'long',year:'numeric'}):'brak daty'};
+function pisac(n){const k=pD(n.koniec),s=pD(n.start);if(n.pisac)return n.pisac;if(!k&&!s)return null;
+  const d=new Date(k||s);d.setDate(d.getDate()-(k?num(KO().lead)||42:14));return dISO(d)}
+function zdarzenia(){const E=[];NAB().forEach((n,i)=>{[['pis',pisac(n),'Zacznij pisać'],['st',n.start,'Start naboru'],['ko',n.koniec,'Koniec naboru']].forEach(([t,d,l])=>d&&pD(d)&&E.push({t,d,l,i,n}))});return E}
+let kM=new Date();kM.setDate(1);
+function renderKal(){const o=KO();$('#k_kto').value=o.kto||[S.f.wn,S.f.problem,S.f.pomysl].filter(Boolean).join('. ').slice(0,400);$('#k_obszar').value=o.obszar||S.f.obszar||'';
+  $('#k_lead').value=o.lead;$('#k_auto').value=o.auto;
+  $('#k_mies').textContent=kM.toLocaleDateString('pl-PL',{month:'long',year:'numeric'});
+  const E=zdarzenia(),y=kM.getFullYear(),m=kM.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,dni=new Date(y,m+1,0).getDate(),dzis=dISO(new Date());
+  let h=['pn','wt','śr','cz','pt','sb','nd'].map(d=>`<div class="dn">${d}</div>`).join('')+'<div class="dd pusty"></div>'.repeat(first);
+  for(let d=1;d<=dni;d++){const iso=dISO(new Date(y,m,d)),ev=E.filter(e=>e.d===iso);
+    h+=`<div class="dd${iso===dzis?' dzis':''}"><b>${d}</b>${ev.map(e=>`<button class="ev ${e.t}" data-n="${e.i}" title="${esc(e.l+': '+e.n.nazwa)}">${esc(e.l)}: ${esc(e.n.nazwa)}</button>`).join('')}</div>`}
+  $('#k_grid').innerHTML=h;
+  const L=NAB().map((n,i)=>({n,i})).sort((a,b)=>(pisac(a.n)||'9999').localeCompare(pisac(b.n)||'9999'));
+  $('#k_list').innerHTML=L.map(({n,i})=>{const p=pisac(n),po=p&&p<dzis;return `<div class="item nab" id="nab${i}"><div>
+    <b>${esc(n.nazwa)}</b><small>${esc([n.program,n.instytucja,n.zasieg].filter(Boolean).join(' · '))}</small>
+    <small><span class="ev pis"></span> zacznij pisać: <b>${p?plD(p):'brak daty'}</b>${po?' – zacznij jak najszybciej':''} · <span class="ev st"></span> start: ${plD(n.start)} · <span class="ev ko"></span> koniec: ${plD(n.koniec)}</small>
+    ${n.kwota?`<small>Budżet / kwota: ${esc(n.kwota)}</small>`:''}${n.dopasowanie?`<small>${esc(n.dopasowanie)}</small>`:''}
+    ${/^https:\/\//.test(n.link||'')?`<small><a href="${esc(n.link)}" target="_blank" rel="noopener">Ogłoszenie / źródło</a></small>`:''}</div>
+    <button class="btn sm" data-uzyj="${i}">Pisz wniosek</button><button class="btn plain sm ghost" data-edyt="${i}">Edytuj daty</button><button class="btn plain sm ghost" data-usun="${i}">Usuń</button></div>`}).join('')||'<p class="note">Kalendarz jest pusty. Kliknij „Wyszukaj nabory” albo dodaj nabór ręcznie.</p>';
+  srcs('#k_src',o.zrodla);
+  if(o.ost)$('#k_st').textContent='Ostatnie wyszukiwanie: '+new Date(o.ost).toLocaleString('pl-PL');
+}
+['k_kto','k_obszar','k_lead','k_auto'].forEach(id=>$('#'+id).addEventListener('change',e=>{kSet({[id.slice(2)]:e.target.value});if(id==='k_lead')renderKal()}));
+$('#k_prev').onclick=()=>{kM.setMonth(kM.getMonth()-1);renderKal()};$('#k_next').onclick=()=>{kM.setMonth(kM.getMonth()+1);renderKal()};
+async function szukajNaborow(cicho){const st=$('#k_st'),b=$('#k_szukaj');const o=KO();const kto=($('#k_kto').value||o.kto||[S.f.wn,S.f.problem,S.f.pomysl].filter(Boolean).join('. ')).trim();
+  if(!kto){if(!cicho)toast('Opisz, kto aplikuje i czego szukamy.');return}
+  b.disabled=true;st.innerHTML='<span class="dot run"></span>Wyszukuję nabory – to może potrwać 1–3 minuty…';const dzis=dISO(new Date()),rok=new Date().getFullYear();
+  try{const v=await askJSON(`${STYL}\n\nZadanie: wyszukaj w internecie trwające i zapowiedziane nabory wniosków o dofinansowanie (konkursy, nabory, harmonogramy naborów na ${rok} i ${rok+1}), w których może aplikować: ${kto}.\nObszar: ${$('#k_obszar').value||o.obszar||'cała Polska'}.\nUwzględnij: Fundusze Europejskie 2021–2027 (FERS i program regionalny właściwego województwa), NIW-CRSO (m.in. FIO, PROO), PFRON, programy ministerialne, Erasmus+, Fundusze EOG i norweskie, programy samorządowe i fundacji. Uwzględnij wyłącznie nabory, których termin zakończenia przypada po ${dzis} lub jeszcze nie został ogłoszony (zapowiedzi z harmonogramów).\nDaty podawaj tylko wtedy, gdy wynikają ze źródła; w przeciwnym razie null. Link musi prowadzić do ogłoszenia lub harmonogramu.\nZwróć JSON: {"nabory":[{"nazwa":"…","program":"…","instytucja":"instytucja ogłaszająca","zasieg":"UE|krajowy|regionalny","start":"RRRR-MM-DD lub null","koniec":"RRRR-MM-DD lub null","kwota":"tekst lub null","dopasowanie":"1–2 zdania, dlaczego pasuje","link":"https://…"}]} – najwyżej 15 pozycji, najlepiej dopasowane najpierw.`,{webSearch:true,modelTier:'complex',maxUses:12});
+    const nowe=(Array.isArray(v?.nabory)?v.nabory:[]).map(n=>({nazwa:String(n.nazwa||'Nabór'),program:String(n.program||''),instytucja:String(n.instytucja||''),zasieg:String(n.zasieg||''),
+      start:pD(n.start)?n.start:null,koniec:pD(n.koniec)?n.koniec:null,kwota:n.kwota?String(n.kwota):'',dopasowanie:String(n.dopasowanie||''),link:String(n.link||''),zrodlo:'asystent'}));
+    const stare=NAB(),klucz=n=>(n.link||n.nazwa).toLowerCase();
+    nowe.forEach(n=>{const j=stare.findIndex(x=>klucz(x)===klucz(n));if(j<0)stare.push(n);else if(stare[j].zrodlo!=='recznie')stare[j]=Object.assign(stare[j],n,{pisac:stare[j].pisac})});
+    LS.set('wizjo.nabory',stare);kSet({ost:Date.now(),zrodla:askJSON.src||[]});renderKal();
+    st.textContent=`Znaleziono nabory: ${nowe.length}. Sprawdź daty w ogłoszeniach.`;if(cicho)toast(`Zaktualizowano kalendarz naborów (${nowe.length}).`)}
+  catch(err){st.innerHTML=`<span class="err">${esc(err.message||'Błąd wyszukiwania.')}</span>`}finally{b.disabled=false}}
+$('#k_szukaj').onclick=()=>{kSet({kto:$('#k_kto').value,obszar:$('#k_obszar').value});szukajNaborow(false)};
+function edytuj(i){const n=i==null?{nazwa:'',program:'',instytucja:'',zasieg:'',start:null,koniec:null,kwota:'',dopasowanie:'',link:'',zrodlo:'recznie'}:NAB()[i];
+  const box=document.createElement('div');box.className='item nabed';box.innerHTML=`<div class="g3" style="width:100%">
+   <div><label>Nazwa naboru</label><input data-k="nazwa" value="${esc(n.nazwa)}"></div><div><label>Program</label><input data-k="program" value="${esc(n.program)}"></div><div><label>Link do ogłoszenia</label><input data-k="link" value="${esc(n.link)}" placeholder="https://"></div>
+   <div><label>Start naboru</label><input type="date" data-k="start" value="${esc(n.start||'')}"></div><div><label>Koniec naboru</label><input type="date" data-k="koniec" value="${esc(n.koniec||'')}"></div><div><label>Zacznij pisać</label><input type="date" data-k="pisac" value="${esc(pisac(n)||'')}"></div></div>
+   <div class="row" style="margin-top:10px"><button class="btn sm" data-z>Zapisz</button><button class="btn plain sm ghost" data-a>Anuluj</button></div>`;
+  (i==null?$('#k_list'):$('#nab'+i)).before(box);box.querySelector('input').focus();
+  box.querySelector('[data-a]').onclick=()=>box.remove();
+  box.querySelector('[data-z]').onclick=()=>{const L=NAB(),x=Object.assign({},n);box.querySelectorAll('[data-k]').forEach(el=>x[el.dataset.k]=el.value.trim()||(el.type==='date'?null:''));
+    if(!x.nazwa){toast('Wpisz nazwę naboru.');return}x.zrodlo='recznie';if(i==null)L.push(x);else L[i]=x;LS.set('wizjo.nabory',L);box.remove();renderKal()}}
+$('#k_dodaj').onclick=()=>edytuj(null);
+$('#k_list').addEventListener('click',e=>{const u=e.target.closest('[data-uzyj]'),d=e.target.closest('[data-usun]'),ed=e.target.closest('[data-edyt]');
+  if(ed)edytuj(+ed.dataset.edyt);
+  if(d){if(!d.dataset.ok){d.dataset.ok=1;d.textContent='Potwierdź';return}const L=NAB();L.splice(+d.dataset.usun,1);LS.set('wizjo.nabory',L);renderKal()}
+  if(u){const n=NAB()[+u.dataset.uzyj];S.f.program=[n.program,n.nazwa].filter(Boolean).join(' – ')+(n.link?` (${n.link})`:'')+(n.koniec?`, termin: ${plD(n.koniec)}`:'');fill();save();go(1);toast('Nabór wpisany do danych wyjściowych wniosku.')}});
+$('#k_grid').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;const el=$('#nab'+b.dataset.n);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('blink');setTimeout(()=>el.classList.remove('blink'),1600)}});
+$('#k_ics').onclick=()=>{const E=zdarzenia();if(!E.length){toast('Brak terminów do eksportu.');return}
+  const ie=s=>String(s||'').replace(/\\/g,'\\\\').replace(/[,;]/g,m=>'\\'+m).replace(/\n/g,'\\n'),st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  const ev=E.map((e,k)=>{const d=pD(e.d),n=new Date(d);n.setDate(n.getDate()+1);return ['BEGIN:VEVENT',`UID:wizjo-${e.t}-${e.i}-${e.d}-${k}@wizjo`,`DTSTAMP:${st}`,`DTSTART;VALUE=DATE:${e.d.replace(/-/g,'')}`,`DTEND;VALUE=DATE:${dISO(n).replace(/-/g,'')}`,
+    `SUMMARY:${ie(e.l+': '+e.n.nazwa)}`,`DESCRIPTION:${ie([e.n.program,e.n.instytucja,e.n.link].filter(Boolean).join('\n'))}`,...(e.t==='pis'?['BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Zacznij pisać wniosek','TRIGGER:-P1D','END:VALARM']:[]),'END:VEVENT'].join('\r\n')});
+  pobierz(new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//PCR Butterfly//WIZJO//PL','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join('\r\n')],{type:'text/calendar'}),'WIZJO_nabory.ics');
+  toast('Pobrano plik .ics – otwórz go, aby dodać terminy do kalendarza.')};
+function autoNabory(){const o=KO();if(o.auto==='1'&&OPT().api&&(o.kto||S.f.wn)&&Date.now()-(o.ost||0)>7*864e5)setTimeout(()=>szukajNaborow(true),4000)}
+
 /* ---------- moje wnioski ---------- */
 function loadList(){const el=$('#myList'),L=Object.values(allW()).sort((a,b)=>(b.upd||0)-(a.upd||0));
   el.innerHTML=L.map(w=>`<div class="item"><div><b>${esc(w.f?.tytul||'Wniosek bez tytułu')}</b><small>${esc(w.f?.wn||'')}${w.f?.pa?' + '+esc(w.f.pa):''} · zmieniono ${new Date(w.upd||0).toLocaleString('pl-PL')}${w.id===S.id?' · otwarty':''}</small></div>
@@ -547,7 +648,7 @@ async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncod
 async function keyOk(k){const m=String(k||'').trim().toUpperCase().match(/^WZ-([A-Z0-9]{5})-([A-Z0-9]{5})-([A-Z0-9]{4})$/);if(!m)return false;
   return (await sha('WIZJO|'+m[1]+m[2])).slice(0,4)===m[3]}
 function openApp(){$('#vWait').classList.add('hide');$('#vGate').classList.add('hide');$('#vApp').classList.remove('hide');fill();
-  go(OPT().api?1:6);if(!OPT().api)toast('Na początek wpisz klucz API asystenta.')}
+  go(OPT().api?1:6);if(!OPT().api)toast('Na początek wpisz klucz API asystenta.');autoNabory()}
 $('#gateForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('#gateKey').value.trim().toUpperCase();if(!v)return;
   if(await keyOk(v)){LS.set('wizjo.k',v);openApp()}else $('#gateErr').textContent='Klucz jest nieprawidłowy.'});
 async function start(){
