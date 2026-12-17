@@ -1,0 +1,25 @@
+# WIZJO – generator wniosków
+
+Aplikacja dla zespołu PCR Butterfly do przygotowywania wniosków o dofinansowanie (NGO i partnerstwa). Wersja robocza 0.1.
+
+## Co robi
+
+1. **Dane wyjściowe** – wnioskodawca, partner, program, problem, pomysł, potrzeby, grupa docelowa, okres, wartość.
+2. **Profile instytucji** – asystent wyszukuje publiczne informacje o wnioskodawcy i partnerze i opisuje ich potencjał (ze źródłami).
+3. **Analiza eksperta** – dopasowanie do programu, priorytetu i działania, terminy naborów, zasadność partnerstwa, kryteria premiujące, ryzyka.
+4. **Treść wniosku** – 11 pól z licznikiem znaków na żywo (ze spacjami, bez spacji, słowa) i limitem ustawianym dla każdego pola; przyciski „Napisz to pole”, „Dopasuj do limitu”, „Wzmocnij merytorycznie”.
+5. **Budżet** – pozycje w podziale na zadania, koszty pośrednie, wkład własny, propozycja asystenta.
+6. **Word** – eksport całości do pliku .docx.
+
+## Jak działa technicznie
+
+- Jedna strona (HTML + CSS + JS), bez serwera, publikowana przez GitHub Pages; instaluje się jak aplikacja (PWA).
+- Wnioski i ustawienia zapisują się tylko w przeglądarce użytkownika (localStorage); kopia zapasowa jako plik .json.
+- Asystent: modele Claude przez API Anthropic, wywoływane bezpośrednio z przeglądarki. Każda osoba wpisuje klucz API w Ustawieniach; klucz zostaje na jej urządzeniu.
+- Dostęp: klucz w formacie `WZ-XXXXX-XXXXX-XXXX`, sprawdzany lokalnie (suma kontrolna SHA-256). Klucze generuje administratorka poza repozytorium.
+
+## Pliki
+
+- `index.html` – aplikacja
+- `jszip.min.js` – biblioteka do budowy pliku .docx (JSZip 3.10.1, licencja MIT)
+- `manifest.webmanifest`, `service-worker.js`, `ikona-*.png` – instalacja i praca offline
