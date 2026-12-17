@@ -169,7 +169,7 @@ footer{color:var(--soft);font-size:13px;padding:10px 0 40px;text-align:center}
       <input id="ag_in" autocomplete="off" placeholder="np. Znajdź mi na ten miesiąc projekt do napisania dla PERSADY">
       <button class="btn" id="ag_go" type="submit">Zleć</button>
     </form>
-    <div class="chips" id="ag_chips"><button type="button" class="chip">Znajdź mi na ten miesiąc projekt do napisania dla PERSADY</button><button type="button" class="chip">Jakie nabory dla NGO z województwa pomorskiego kończą się w najbliższych 2 miesiącach?</button><button type="button" class="chip">Załóż wniosek do najbliższego naboru z kalendarza</button></div>
+    <div class="chips" id="ag_chips"><button type="button" class="chip">Znajdź mi na ten miesiąc projekt do napisania dla PERSADY</button><button type="button" class="chip">Jakie nabory dla NGO ze Śląska i ogólnopolskie kończą się w najbliższych 2 miesiącach?</button><button type="button" class="chip">Załóż wniosek do najbliższego naboru z kalendarza</button></div>
     <div id="ag_log" class="log" aria-live="polite"></div>
     <button class="btn plain sm ghost" id="ag_nowa" type="button">Nowa rozmowa</button>
   </section>
@@ -218,7 +218,7 @@ footer{color:var(--soft);font-size:13px;padding:10px 0 40px;text-align:center}
       <div><label for="f_program">Program lub nabór <small>(jeśli znany)</small></label>
       <input id="f_program" data-f="program" placeholder="np. FERS, FE dla Pomorza, NIW-CRSO, PFRON"></div>
       <div><label for="f_obszar">Obszar realizacji</label>
-      <input id="f_obszar" data-f="obszar" placeholder="np. województwo pomorskie, powiat gdański"></div>
+      <input id="f_obszar" data-f="obszar" placeholder="np. województwo śląskie, powiat gliwicki"></div>
     </div>
     <label for="f_problem">Problem, na który odpowiada projekt *</label>
     <textarea id="f_problem" data-f="problem" rows="4" placeholder="Kogo dotyczy, w jakiej skali, jakie są przyczyny i skutki."></textarea>
@@ -308,7 +308,7 @@ footer{color:var(--soft);font-size:13px;padding:10px 0 40px;text-align:center}
     <label for="k_kto">Kto aplikuje i czego szukamy</label>
     <textarea id="k_kto" rows="3" placeholder="np. stowarzyszenie działające na rzecz osób z niepełnosprawnościami, aktywizacja zawodowa, partnerstwo z firmą szkoleniową"></textarea>
     <div class="g3">
-      <div><label for="k_obszar">Województwo / obszar</label><input id="k_obszar" placeholder="np. pomorskie"></div>
+      <div><label for="k_obszar">Województwo / obszar</label><input id="k_obszar" placeholder="np. śląskie i ogólnopolskie"></div>
       <div><label for="k_lead">Zacznij pisać – dni przed końcem naboru</label><input id="k_lead" type="number" min="3" max="180" step="1"></div>
       <div><label for="k_auto">Sprawdzanie po uruchomieniu</label><select id="k_auto"><option value="1">raz w tygodniu</option><option value="0">tylko ręcznie</option></select></div>
     </div>
@@ -574,6 +574,7 @@ $('#copyAll').onclick=async()=>{const t=[S.f.tytul||'',...S.sek.map((s,i)=>`${i+
   try{await navigator.clipboard.writeText(t);toast('Skopiowano treść wniosku.')}catch(e){toast('Przeglądarka nie pozwoliła skopiować.')}};
 
 /* ---------- kalendarz naborów ---------- */
+const DOM_OBSZAR='województwo śląskie oraz nabory ogólnopolskie';
 const KO=()=>Object.assign({kto:'',obszar:'',lead:42,auto:'1',ost:0,zrodla:[]},LS.get('wizjo.kal',{}));
 const kSet=o=>LS.set('wizjo.kal',Object.assign(KO(),o));
 const NAB=()=>LS.get('wizjo.nabory',[]);
@@ -584,7 +585,7 @@ function pisac(n){const k=pD(n.koniec),s=pD(n.start);if(n.pisac)return n.pisac;i
   const d=new Date(k||s);d.setDate(d.getDate()-(k?num(KO().lead)||42:14));return dISO(d)}
 function zdarzenia(){const E=[];NAB().forEach((n,i)=>{[['pis',pisac(n),'Zacznij pisać'],['st',n.start,'Start naboru'],['ko',n.koniec,'Koniec naboru']].forEach(([t,d,l])=>d&&pD(d)&&E.push({t,d,l,i,n}))});return E}
 let kM=new Date();kM.setDate(1);
-function renderKal(){const o=KO();$('#k_kto').value=o.kto||[S.f.wn,S.f.problem,S.f.pomysl].filter(Boolean).join('. ').slice(0,400);$('#k_obszar').value=o.obszar||S.f.obszar||'';
+function renderKal(){const o=KO();$('#k_kto').value=o.kto||[S.f.wn,S.f.problem,S.f.pomysl].filter(Boolean).join('. ').slice(0,400);$('#k_obszar').value=o.obszar||S.f.obszar||DOM_OBSZAR;
   $('#k_lead').value=o.lead;$('#k_auto').value=o.auto;
   $('#k_mies').textContent=kM.toLocaleDateString('pl-PL',{month:'long',year:'numeric'});
   const E=zdarzenia(),y=kM.getFullYear(),m=kM.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,dni=new Date(y,m+1,0).getDate(),dzis=dISO(new Date());
@@ -607,7 +608,7 @@ $('#k_prev').onclick=()=>{kM.setMonth(kM.getMonth()-1);renderKal()};$('#k_next')
 async function szukajNaborow(cicho,p={}){const st=$('#k_st'),b=$('#k_szukaj');const o=KO();const kto=(p.kto||$('#k_kto').value||o.kto||[S.f.wn,S.f.problem,S.f.pomysl].filter(Boolean).join('. ')).trim();
   if(!kto){if(!cicho)toast('Opisz, kto aplikuje i czego szukamy.');return []}
   b.disabled=true;st.innerHTML='<span class="dot run"></span>Wyszukuję nabory – to może potrwać 1–3 minuty…';const dzis=dISO(new Date()),rok=new Date().getFullYear();
-  try{const v=await askJSON(`${STYL}\n\nZadanie: wyszukaj w internecie trwające i zapowiedziane nabory wniosków o dofinansowanie (konkursy, nabory, harmonogramy naborów na ${rok} i ${rok+1}), w których może aplikować: ${kto}.\nObszar: ${p.obszar||$('#k_obszar').value||o.obszar||'cała Polska'}.${p.okres?`\nPriorytet: nabory, przy których pracę nad wnioskiem trzeba rozpocząć lub które trwają w okresie: ${p.okres}.`:''}\nUwzględnij: Fundusze Europejskie 2021–2027 (FERS i program regionalny właściwego województwa), NIW-CRSO (m.in. FIO, PROO), PFRON, programy ministerialne, Erasmus+, Fundusze EOG i norweskie, programy samorządowe i fundacji. Uwzględnij wyłącznie nabory, których termin zakończenia przypada po ${dzis} lub jeszcze nie został ogłoszony (zapowiedzi z harmonogramów).\nDaty podawaj tylko wtedy, gdy wynikają ze źródła; w przeciwnym razie null. Link musi prowadzić do ogłoszenia lub harmonogramu.\nZwróć JSON: {"nabory":[{"nazwa":"…","program":"…","instytucja":"instytucja ogłaszająca","zasieg":"UE|krajowy|regionalny","start":"RRRR-MM-DD lub null","koniec":"RRRR-MM-DD lub null","kwota":"tekst lub null","dopasowanie":"1–2 zdania, dlaczego pasuje","link":"https://…"}]} – najwyżej 15 pozycji, najlepiej dopasowane najpierw.`,{webSearch:true,modelTier:'complex',maxUses:12});
+  try{const v=await askJSON(`${STYL}\n\nZadanie: wyszukaj w internecie trwające i zapowiedziane nabory wniosków o dofinansowanie (konkursy, nabory, harmonogramy naborów na ${rok} i ${rok+1}), w których może aplikować: ${kto}.\nObszar: ${p.obszar||$('#k_obszar').value||o.obszar||DOM_OBSZAR}.${p.okres?`\nPriorytet: nabory, przy których pracę nad wnioskiem trzeba rozpocząć lub które trwają w okresie: ${p.okres}.`:''}\nUwzględnij przede wszystkim nabory dla województwa śląskiego (Fundusze Europejskie dla Śląska 2021–2027, WUP Katowice, Urząd Marszałkowski, ROPS, samorządy i fundacje ze Śląska) oraz nabory ogólnopolskie: Fundusze Europejskie 2021–2027 (FERS), NIW-CRSO (m.in. FIO, PROO), PFRON, programy ministerialne, Erasmus+, Fundusze EOG i norweskie, programy samorządowe i fundacji. Uwzględnij wyłącznie nabory, których termin zakończenia przypada po ${dzis} lub jeszcze nie został ogłoszony (zapowiedzi z harmonogramów).\nDaty podawaj tylko wtedy, gdy wynikają ze źródła; w przeciwnym razie null. Link musi prowadzić do ogłoszenia lub harmonogramu.\nZwróć JSON: {"nabory":[{"nazwa":"…","program":"…","instytucja":"instytucja ogłaszająca","zasieg":"UE|krajowy|regionalny","start":"RRRR-MM-DD lub null","koniec":"RRRR-MM-DD lub null","kwota":"tekst lub null","dopasowanie":"1–2 zdania, dlaczego pasuje","link":"https://…"}]} – najwyżej 15 pozycji, najlepiej dopasowane najpierw.`,{webSearch:true,modelTier:'complex',maxUses:12});
     const nowe=(Array.isArray(v?.nabory)?v.nabory:[]).map(n=>({nazwa:String(n.nazwa||'Nabór'),program:String(n.program||''),instytucja:String(n.instytucja||''),zasieg:String(n.zasieg||''),
       start:pD(n.start)?n.start:null,koniec:pD(n.koniec)?n.koniec:null,kwota:n.kwota?String(n.kwota):'',dopasowanie:String(n.dopasowanie||''),link:String(n.link||''),zrodlo:'asystent'}));
     const stare=NAB(),klucz=n=>(n.link||n.nazwa).toLowerCase();
@@ -645,7 +646,7 @@ const instytucje=()=>{const m={};Object.values(allW()).forEach(w=>{[[w.f?.wn,w.p
   return Object.entries(m).map(([n,p])=>`– ${n}${p?': '+p:''}`).join('\n')||'brak zapisanych instytucji'};
 const AG_TOOLS=[
  {name:'szukaj_naborow',description:'Wyszukuje w internecie aktualne i zapowiedziane nabory dla wskazanej instytucji i dopisuje je do kalendarza naborów w aplikacji. Zwraca listę naborów z datami. Używaj, gdy użytkownik prosi o znalezienie projektu, konkursu, naboru lub finansowania.',
-  input_schema:{type:'object',properties:{kto:{type:'string',description:'Kto aplikuje: nazwa i charakter instytucji, grupa docelowa, tematyka'},obszar:{type:'string',description:'Województwo lub obszar, jeśli znany'},okres:{type:'string',description:'Okres, którego dotyczy prośba, np. „grudzień 2026” albo „najbliższe 3 miesiące”'}},required:['kto'],additionalProperties:false}},
+  input_schema:{type:'object',properties:{kto:{type:'string',description:'Kto aplikuje: nazwa i charakter instytucji, grupa docelowa, tematyka'},obszar:{type:'string',description:'Obszar; domyślnie województwo śląskie i nabory ogólnopolskie'},okres:{type:'string',description:'Okres, którego dotyczy prośba, np. „grudzień 2026” albo „najbliższe 3 miesiące”'}},required:['kto'],additionalProperties:false}},
  {name:'zaloz_wniosek',description:'Zakłada w aplikacji nowy wniosek i wypełnia dane wyjściowe, a następnie otwiera zakładkę „Dane wyjściowe”. Używaj, gdy użytkownik chce zacząć pisać wniosek do konkretnego naboru lub na konkretny pomysł.',
   input_schema:{type:'object',properties:{tytul:{type:'string'},wnioskodawca:{type:'string'},partner:{type:'string'},program:{type:'string',description:'Program i nabór, z linkiem i terminem, jeśli znane'},obszar:{type:'string'},problem:{type:'string'},pomysl:{type:'string'},potrzeby:{type:'string'},grupa:{type:'string'},okres:{type:'string'},kwota:{type:'string'}},required:['wnioskodawca'],additionalProperties:false}},
  {name:'otworz_zakladke',description:'Otwiera zakładkę aplikacji.',input_schema:{type:'object',properties:{zakladka:{type:'string',enum:['moje_wnioski','dane','analiza','tresc','budzet','word','kalendarz','ustawienia']}},required:['zakladka'],additionalProperties:false}}
@@ -661,7 +662,7 @@ async function agTool(name,inp){
 function agLog(kto,txt){const d=document.createElement('div');d.className='msg '+kto;d.textContent=txt;$('#ag_log').append(d);d.scrollIntoView({block:'nearest'});return d}
 async function agent(polecenie){const opt=OPT();if(!opt.api){go(6);toast('Wpisz klucz API w Ustawieniach.');return}
   agLog('ja',polecenie);const st=agLog('as','');st.innerHTML='<span class="dot run"></span>Pracuję…';
-  const dzis=new Date(),sys=`${STYL}\n\nJesteś czujnym asystentem aplikacji WIZJO, która pomaga zespołowi PCR Butterfly pisać wnioski projektowe dla organizacji pozarządowych i partnerstw. Dzisiaj jest ${dzis.toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}.\nDziałaj od razu, bez dopytywania, gdy polecenie da się wykonać: sam uruchamiaj narzędzia aplikacji (wyszukiwanie naborów, zakładanie wniosku, otwieranie zakładek) i wyszukiwanie w internecie. Nazwy instytucji rozpoznawaj mimo literówek (np. „Perasada” = Stowarzyszenie PERSADA). Odpowiedź końcową pisz zwięźle, rzeczowo, zwykłym tekstem bez Markdown: co znalazłeś lub zrobiłeś, z terminami i rekomendacją następnego kroku. Daty podawaj tylko potwierdzone.\n\nInstytucje znane z wcześniejszych wniosków:\n${instytucje()}\n\nOtwarty wniosek: ${S.f.tytul||'bez tytułu'}; wnioskodawca: ${S.f.wn||'—'}; partner: ${S.f.pa||'—'}.\nNabory w kalendarzu: ${NAB().slice(0,20).map(n=>`${n.nazwa} (koniec ${n.koniec||'?'})`).join('; ')||'brak'}.`;
+  const dzis=new Date(),sys=`${STYL}\n\nJesteś czujnym asystentem aplikacji WIZJO, która pomaga zespołowi PCR Butterfly pisać wnioski projektowe dla organizacji pozarządowych i partnerstw. Dzisiaj jest ${dzis.toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}.\nDziałaj od razu, bez dopytywania, gdy polecenie da się wykonać: sam uruchamiaj narzędzia aplikacji (wyszukiwanie naborów, zakładanie wniosku, otwieranie zakładek) i wyszukiwanie w internecie. Zespół szuka naborów głównie dla województwa śląskiego oraz ogólnopolskich – przyjmuj ten obszar, jeśli polecenie nie wskazuje innego. Nazwy instytucji rozpoznawaj mimo literówek (np. „Perasada” = Stowarzyszenie PERSADA). Odpowiedź końcową pisz zwięźle, rzeczowo, zwykłym tekstem bez Markdown: co znalazłeś lub zrobiłeś, z terminami i rekomendacją następnego kroku. Daty podawaj tylko potwierdzone.\n\nInstytucje znane z wcześniejszych wniosków:\n${instytucje()}\n\nOtwarty wniosek: ${S.f.tytul||'bez tytułu'}; wnioskodawca: ${S.f.wn||'—'}; partner: ${S.f.pa||'—'}.\nNabory w kalendarzu: ${NAB().slice(0,20).map(n=>`${n.nazwa} (koniec ${n.koniec||'?'})`).join('; ')||'brak'}.`;
   AG.msgs.push({role:'user',content:polecenie});
   const tools=[...AG_TOOLS,...(opt.ws==='1'?[{type:'web_search_20260318',name:'web_search',max_uses:5,user_location:{type:'approximate',country:'PL'}}]:[])];
   $('#ag_go').disabled=true;
