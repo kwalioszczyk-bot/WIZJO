@@ -54,7 +54,8 @@ input:hover,textarea:hover{border-color:var(--line)}
 .cnt.over+.bar i,.over .bar i{background:var(--bad)}
 .sec{border-top:1.5px dashed var(--line);padding-top:18px;margin-top:22px}
 .sec h3{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
-.sec h3 input{width:110px;min-height:36px;padding:4px 10px;font-size:14px;border-radius:10px}
+.limrow{display:grid;grid-template-columns:minmax(0,1fr) 170px 170px;gap:0 14px;align-items:end}.limrow label{margin-top:0}.llim input{font-weight:600;border-color:var(--or)}
+@media(max-width:760px){.limrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lname{grid-column:1/-1}}
 .sec .hint{font-size:13px;color:var(--soft);margin:-4px 0 8px}
 .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:28px;align-items:center;padding:10px 0 26px}
 @media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.hero .art{max-width:300px;margin:0 auto;order:-1}}
@@ -228,7 +229,7 @@ footer{color:var(--soft);font-size:13px;padding:10px 0 40px;text-align:center}
   <!-- 3 WNIOSEK -->
   <section class="card view" data-view="3">
     <h2>Treść wniosku</h2>
-    <p class="note">Limity znaków ustaw zgodnie z instrukcją wypełniania wniosku danego naboru. Licznik liczy znaki ze spacjami, tak jak większość generatorów wniosków.</p>
+    <p class="note">Limity znaków ustaw zgodnie z instrukcją wypełniania wniosku danego naboru. Przed każdym polem wpisz limit znaków z generatora i zaznacz, czy generator liczy znaki ze spacjami, czy bez. Pola możesz przemianować, dodawać i usuwać, tak aby odpowiadały formularzowi danego naboru.</p>
     <div class="row">
       <button class="btn" id="genAll">Napisz wszystkie pola</button>
       <button class="btn ghost sm" id="genEmpty">Uzupełnij tylko puste</button>
@@ -348,23 +349,35 @@ function srcs(sel,list){const el=$(sel);el.textContent='';if(!list?.length)retur
 
 /* ---------- liczniki znaków ---------- */
 const cnt=t=>({z:t.length,bez:t.replace(/\s/g,'').length,sl:(t.trim().match(/\S+/g)||[]).length});
-function meter(i){const s=S.sek[i],c=cnt(s.txt),box=$('#cnt'+i);if(!box)return;const over=c.z>s.lim;
-  box.parentElement.classList.toggle('over',over);box.className='cnt'+(over?' over':'');
-  box.innerHTML=`<span><b>${c.z.toLocaleString('pl-PL')}</b> / ${(+s.lim).toLocaleString('pl-PL')} znaków ze spacjami${over?' – przekroczono o '+(c.z-s.lim).toLocaleString('pl-PL'):''}</span><span>${c.bez.toLocaleString('pl-PL')} bez spacji · ${c.sl.toLocaleString('pl-PL')} słów</span>`;
-  box.nextElementSibling.firstChild.style.width=Math.min(100,c.z/s.lim*100)+'%';}
+function meter(i){const s=S.sek[i],c=cnt(s.txt),box=$('#cnt'+i);if(!box)return;const n=dl(s),over=n>s.lim;
+  box.className='cnt'+(over?' over':'');
+  box.innerHTML=`<span><b>${n.toLocaleString('pl-PL')}</b> / ${(+s.lim).toLocaleString('pl-PL')} ${jedn(s)}${over?' – przekroczono o '+(n-s.lim).toLocaleString('pl-PL'):` – zostało ${(s.lim-n).toLocaleString('pl-PL')}`}</span><span>${c.z.toLocaleString('pl-PL')} ze spacjami · ${c.bez.toLocaleString('pl-PL')} bez spacji · ${c.sl.toLocaleString('pl-PL')} słów</span>`;
+  box.nextElementSibling.firstChild.style.width=Math.min(100,n/s.lim*100)+'%';}
+const dl=s=>s.tryb==='b'?s.txt.replace(/\s/g,'').length:s.txt.length;
+const jedn=s=>s.tryb==='b'?'znaków bez spacji':'znaków ze spacjami';
 function renderSecs(){
   $('#secs').innerHTML=S.sek.map((s,i)=>{const d=SEK.find(x=>x[0]===s.k);return `<div class="sec" data-i="${i}">
-    <h3><span>${i+1}. ${esc(s.t)}</span><label style="margin:0;font-size:13px;font-weight:400">limit <input id="lim${i}" type="number" min="100" step="100" value="${+s.lim}" aria-label="Limit znaków"></label></h3>
-    <p class="hint">${esc(d?d[3]:'')}</p>
+    <div class="limrow">
+      <div class="lname"><label for="tt${i}">Pole ${i+1} – nazwa w generatorze</label><input id="tt${i}" value="${esc(s.t)}"></div>
+      <div class="llim"><label for="lim${i}">Limit znaków</label><input id="lim${i}" type="number" min="50" step="50" inputmode="numeric" value="${+s.lim}"></div>
+      <div class="ltryb"><label for="tr${i}">Generator liczy</label><select id="tr${i}"><option value="z"${s.tryb!=='b'?' selected':''}>ze spacjami</option><option value="b"${s.tryb==='b'?' selected':''}>bez spacji</option></select></div>
+    </div>
+    <p class="hint">${esc(d?d[3]:'Pole dodane przez Ciebie – asystent napisze treść na podstawie nazwy pola i materiałów.')}</p>
     <textarea id="sek${i}" rows="8" aria-label="${esc(s.t)}"></textarea>
     <div id="cnt${i}" class="cnt"></div><div class="bar"><i></i></div>
-    <div class="row" style="margin-top:10px"><button class="btn plain sm ghost" data-act="gen" data-i="${i}">Napisz to pole</button><button class="btn plain sm ghost" data-act="fit" data-i="${i}">Dopasuj do limitu</button><button class="btn plain sm ghost" data-act="better" data-i="${i}">Wzmocnij merytorycznie</button><span class="note" id="st${i}"></span></div>
-  </div>`}).join('');
+    <div class="row" style="margin-top:10px"><button class="btn sm" data-act="copy" data-i="${i}">Kopiuj do generatora</button><button class="btn plain sm ghost" data-act="gen" data-i="${i}">Napisz to pole</button><button class="btn plain sm ghost" data-act="fit" data-i="${i}">Dopasuj do limitu</button><button class="btn plain sm ghost" data-act="better" data-i="${i}">Wzmocnij merytorycznie</button><button class="btn plain sm ghost" data-act="del" data-i="${i}">Usuń pole</button><span class="note" id="st${i}"></span></div>
+  </div>`}).join('')+`<div class="row" style="margin-top:22px"><button class="btn ghost sm" id="addSec">+ Dodaj pole z generatora</button></div>`;
   S.sek.forEach((s,i)=>{$('#sek'+i).value=s.txt;meter(i)});
 }
-$('#secs').addEventListener('input',e=>{const m=e.target.id.match(/^(sek|lim)(\d+)$/);if(!m)return;const i=+m[2];
-  if(m[1]==='sek')S.sek[i].txt=e.target.value;else S.sek[i].lim=Math.max(100,num(e.target.value)||100);meter(i);save()});
-$('#secs').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const i=+b.dataset.i;
+async function kopiuj(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(err){}a.remove();return ok}}
+$('#secs').addEventListener('input',e=>{const m=e.target.id.match(/^(sek|lim|tt|tr)(\d+)$/);if(!m)return;const i=+m[2],s=S.sek[i];
+  if(m[1]==='sek')s.txt=e.target.value;else if(m[1]==='lim')s.lim=Math.max(50,num(e.target.value)||50);else if(m[1]==='tt')s.t=e.target.value;else s.tryb=e.target.value;meter(i);save()});
+$('#secs').addEventListener('change',e=>{const m=e.target.id.match(/^tr(\d+)$/);if(m){S.sek[+m[1]].tryb=e.target.value;meter(+m[1]);save()}});
+$('#secs').addEventListener('click',async e=>{if(e.target.id==='addSec'){S.sek.push({k:'w'+Date.now().toString(36),t:'Nowe pole',lim:2000,tryb:'z',txt:''});renderSecs();save();$('#tt'+(S.sek.length-1)).select();return}
+  const b=e.target.closest('[data-act]');if(!b)return;const i=+b.dataset.i,s=S.sek[i];
+  if(b.dataset.act==='copy'){if(!s.txt.trim()){toast('Pole jest puste.');return}const ok=await kopiuj(s.txt),n=dl(s);
+    toast(!ok?'Przeglądarka nie pozwoliła skopiować – zaznacz tekst i użyj Ctrl+C.':n>s.lim?`Skopiowano, ale tekst przekracza limit o ${(n-s.lim).toLocaleString('pl-PL')} – generator może go uciąć.`:`Skopiowano (${n.toLocaleString('pl-PL')} / ${(+s.lim).toLocaleString('pl-PL')} ${jedn(s)}). Wklej w generatorze: Ctrl+V.`);return}
+  if(b.dataset.act==='del'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Potwierdź usunięcie';return}S.sek.splice(i,1);renderSecs();save();return}
   b.disabled=true;try{await secAct(b.dataset.act,i)}finally{b.disabled=false}});
 
 /* ---------- asystent ---------- */
@@ -425,11 +438,11 @@ async function secAct(act,i){const s=S.sek[i],st=$('#st'+i),d=SEK.find(x=>x[0]==
   if(act!=='gen'&&!s.txt.trim()){toast('Pole jest puste.');return}
   st.innerHTML='<span class="dot run"></span>Pracuję…';
   try{
-    if(act==='gen'){const r=await ask(`${STYL}\n\nZadanie: napisz treść pola wniosku o dofinansowanie „${s.t}”.\nZakres pola: ${d?d[3]:s.t}.\nLimit: najwyżej ${s.lim} znaków ze spacjami; docelowo ${Math.round(s.lim*0.85)}–${Math.round(s.lim*0.95)} znaków. Tekst ma odpowiadać na kryteria oceny merytorycznej typowe dla tego pola. Zwróć wyłącznie treść pola, bez tytułu.\n\nMateriały:\n${kontekst(s.k)}`,{modelTier:'complex'});s.txt=clean(r.text)}
-    else if(act==='better'){const r=await ask(`${STYL}\n\nZadanie: wzmocnij merytorycznie treść pola „${s.t}” pod kątem kryteriów oceny: doprecyzuj powiązania z diagnozą i celami, uzupełnij brakujące elementy zakresu (${d?d[3]:''}), usuń ogólniki. Limit: najwyżej ${s.lim} znaków ze spacjami. Zwróć wyłącznie poprawiony tekst.\n\nMateriały:\n${kontekst(s.k)}\n\nObecny tekst:\n${s.txt}`,{modelTier:'complex'});s.txt=clean(r.text)}
-    if(act==='fit'||s.txt.length>s.lim){if(s.txt.length>s.lim)await shorten(i);else{st.textContent='Tekst mieści się w limicie.';return}}
-    if(s.txt.length>s.lim)await shorten(i);
-    $('#sek'+i).value=s.txt;meter(i);save();st.textContent=s.txt.length>s.lim?'Nadal powyżej limitu – skróć ręcznie.':'Gotowe.'}
+    if(act==='gen'){const r=await ask(`${STYL}\n\nZadanie: napisz treść pola wniosku o dofinansowanie „${s.t}”.\nZakres pola: ${d?d[3]:s.t+' (pole wskazane przez użytkownika)'}.\nLimit: najwyżej ${s.lim} ${jedn(s)}; docelowo ${Math.round(s.lim*0.85)}–${Math.round(s.lim*0.95)} znaków. Tekst ma odpowiadać na kryteria oceny merytorycznej typowe dla tego pola. Zwróć wyłącznie treść pola, bez tytułu.\n\nMateriały:\n${kontekst(s.k)}`,{modelTier:'complex'});s.txt=clean(r.text)}
+    else if(act==='better'){const r=await ask(`${STYL}\n\nZadanie: wzmocnij merytorycznie treść pola „${s.t}” pod kątem kryteriów oceny: doprecyzuj powiązania z diagnozą i celami, uzupełnij brakujące elementy zakresu (${d?d[3]:''}), usuń ogólniki. Limit: najwyżej ${s.lim} ${jedn(s)}. Zwróć wyłącznie poprawiony tekst.\n\nMateriały:\n${kontekst(s.k)}\n\nObecny tekst:\n${s.txt}`,{modelTier:'complex'});s.txt=clean(r.text)}
+    if(act==='fit'||dl(s)>s.lim){if(dl(s)>s.lim)await shorten(i);else{st.textContent='Tekst mieści się w limicie.';return}}
+    if(dl(s)>s.lim)await shorten(i);
+    $('#sek'+i).value=s.txt;meter(i);save();st.textContent=dl(s)>s.lim?'Nadal powyżej limitu – skróć ręcznie.':'Gotowe.'}
   catch(err){st.innerHTML=`<span class="err">${esc(err.message||'Błąd asystenta.')}</span>`}}
 async function genMany(onlyEmpty){if(!need())return;stop=false;
   const idx=S.sek.map((s,i)=>i).filter(i=>!onlyEmpty||!S.sek[i].txt.trim());
@@ -477,7 +490,7 @@ function docXml(withAn){const f=S.f,t=totals(),w=[1900,2600,1100,800,1300,1400];
     .filter(x=>String(x[1]||'').trim()).forEach(([a,v])=>{b+=P(a,'Heading3')+paras(v)});
   if(S.profWn||S.profPa){b+=P('Profile instytucji','Heading1');if(S.profWn)b+=P('Wnioskodawca','Heading2')+paras(S.profWn);if(S.profPa)b+=P('Partner','Heading2')+paras(S.profPa)}
   if(withAn&&S.analiza)b+=P('Analiza eksperta','Heading1')+paras(S.analiza);
-  b+=P('Treść wniosku','Heading1');S.sek.forEach((s,i)=>{const c=cnt(s.txt);b+=P(`${i+1}. ${s.t}`,'Heading2')+P(`Liczba znaków ze spacjami: ${c.z} / limit ${s.lim}${c.z>s.lim?' – PRZEKROCZONY':''}`,'Tresc',{i:1,c:c.z>s.lim?'B3261E':'5C5A5B'})+paras(s.txt)});
+  b+=P('Treść wniosku','Heading1');S.sek.forEach((s,i)=>{const n=dl(s);b+=P(`${i+1}. ${s.t}`,'Heading2')+P(`Liczba ${jedn(s)}: ${n} / limit ${s.lim}${n>s.lim?' – PRZEKROCZONY':''}`,'Tresc',{i:1,c:n>s.lim?'B3261E':'5C5A5B'})+paras(s.txt)});
   b+=P('Budżet projektu','Heading1');
   if(S.bud.rows.length){b+=`<w:tbl><w:tblPr><w:tblStyle w:val="Siatka"/><w:tblW w:w="9100" w:type="dxa"/></w:tblPr><w:tblGrid>${w.map(x=>`<w:gridCol w:w="${x}"/>`).join('')}</w:tblGrid>`+
     `<w:tr>${['Zadanie','Pozycja kosztowa','Jednostka','Liczba','Cena jedn. (zł)','Wartość (zł)'].map((h,i)=>cell(h,{w:w[i],b:1,sh:1,r:i>2})).join('')}</w:tr>`+
