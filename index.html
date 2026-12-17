@@ -98,6 +98,11 @@ i.ev,span.ev{display:inline-block;width:11px;height:11px;border-radius:50%;verti
 @media(max-width:600px){.dd{min-height:52px}.dd .ev{font-size:0;height:7px;padding:0}}
 .nab small{display:block;margin-top:2px}.blink{outline:3px solid var(--or)}
 .nabed{background:var(--card);flex-direction:column;align-items:stretch}
+.agrow{display:flex;gap:10px;flex-wrap:wrap}.agrow input{flex:1 1 320px;border-color:var(--ink)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.chip{border:0;background:#fff;border-radius:999px;padding:8px 15px;font:400 14px Poppins;color:var(--soft);cursor:pointer;text-align:left}.chip:hover{background:var(--ink);color:#fff}
+.log{display:flex;flex-direction:column;gap:8px;margin:10px 0}.msg{border-radius:18px;padding:10px 16px;white-space:pre-wrap;font-size:15px;max-width:92%}
+.msg.ja{align-self:flex-end;background:var(--ink);color:#fff}.msg.as{align-self:flex-start;background:#fff}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:10px 22px;font:400 15px Poppins;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9;max-width:92vw;text-align:center}
 #toast.on{opacity:1}
 .gate{max-width:560px;margin:6vh auto}
@@ -154,6 +159,19 @@ footer{color:var(--soft);font-size:13px;padding:10px 0 40px;text-align:center}
       <span class="fx spark" style="--x:84%;--y:16%;--d:1.6s;--s:5px"></span>
       <span class="fx spark" style="--x:95%;--y:19%;--d:2.1s;--s:3px"></span>
     </figure>
+  </section>
+
+  <section class="card agent" id="agent">
+    <h2>Zleć <mark>asystentowi</mark></h2>
+    <div id="ag_alert" class="ass hide"></div>
+    <form id="ag_form" class="agrow">
+      <label for="ag_in" class="sr">Polecenie dla asystenta</label>
+      <input id="ag_in" autocomplete="off" placeholder="np. Znajdź mi na ten miesiąc projekt do napisania dla PERSADY">
+      <button class="btn" id="ag_go" type="submit">Zleć</button>
+    </form>
+    <div class="chips" id="ag_chips"><button type="button" class="chip">Znajdź mi na ten miesiąc projekt do napisania dla PERSADY</button><button type="button" class="chip">Jakie nabory dla NGO z województwa pomorskiego kończą się w najbliższych 2 miesiącach?</button><button type="button" class="chip">Załóż wniosek do najbliższego naboru z kalendarza</button></div>
+    <div id="ag_log" class="log" aria-live="polite"></div>
+    <button class="btn plain sm ghost" id="ag_nowa" type="button">Nowa rozmowa</button>
   </section>
 
   <nav class="steps" id="steps">
@@ -586,17 +604,17 @@ function renderKal(){const o=KO();$('#k_kto').value=o.kto||[S.f.wn,S.f.problem,S
 }
 ['k_kto','k_obszar','k_lead','k_auto'].forEach(id=>$('#'+id).addEventListener('change',e=>{kSet({[id.slice(2)]:e.target.value});if(id==='k_lead')renderKal()}));
 $('#k_prev').onclick=()=>{kM.setMonth(kM.getMonth()-1);renderKal()};$('#k_next').onclick=()=>{kM.setMonth(kM.getMonth()+1);renderKal()};
-async function szukajNaborow(cicho){const st=$('#k_st'),b=$('#k_szukaj');const o=KO();const kto=($('#k_kto').value||o.kto||[S.f.wn,S.f.problem,S.f.pomysl].filter(Boolean).join('. ')).trim();
-  if(!kto){if(!cicho)toast('Opisz, kto aplikuje i czego szukamy.');return}
+async function szukajNaborow(cicho,p={}){const st=$('#k_st'),b=$('#k_szukaj');const o=KO();const kto=(p.kto||$('#k_kto').value||o.kto||[S.f.wn,S.f.problem,S.f.pomysl].filter(Boolean).join('. ')).trim();
+  if(!kto){if(!cicho)toast('Opisz, kto aplikuje i czego szukamy.');return []}
   b.disabled=true;st.innerHTML='<span class="dot run"></span>Wyszukuję nabory – to może potrwać 1–3 minuty…';const dzis=dISO(new Date()),rok=new Date().getFullYear();
-  try{const v=await askJSON(`${STYL}\n\nZadanie: wyszukaj w internecie trwające i zapowiedziane nabory wniosków o dofinansowanie (konkursy, nabory, harmonogramy naborów na ${rok} i ${rok+1}), w których może aplikować: ${kto}.\nObszar: ${$('#k_obszar').value||o.obszar||'cała Polska'}.\nUwzględnij: Fundusze Europejskie 2021–2027 (FERS i program regionalny właściwego województwa), NIW-CRSO (m.in. FIO, PROO), PFRON, programy ministerialne, Erasmus+, Fundusze EOG i norweskie, programy samorządowe i fundacji. Uwzględnij wyłącznie nabory, których termin zakończenia przypada po ${dzis} lub jeszcze nie został ogłoszony (zapowiedzi z harmonogramów).\nDaty podawaj tylko wtedy, gdy wynikają ze źródła; w przeciwnym razie null. Link musi prowadzić do ogłoszenia lub harmonogramu.\nZwróć JSON: {"nabory":[{"nazwa":"…","program":"…","instytucja":"instytucja ogłaszająca","zasieg":"UE|krajowy|regionalny","start":"RRRR-MM-DD lub null","koniec":"RRRR-MM-DD lub null","kwota":"tekst lub null","dopasowanie":"1–2 zdania, dlaczego pasuje","link":"https://…"}]} – najwyżej 15 pozycji, najlepiej dopasowane najpierw.`,{webSearch:true,modelTier:'complex',maxUses:12});
+  try{const v=await askJSON(`${STYL}\n\nZadanie: wyszukaj w internecie trwające i zapowiedziane nabory wniosków o dofinansowanie (konkursy, nabory, harmonogramy naborów na ${rok} i ${rok+1}), w których może aplikować: ${kto}.\nObszar: ${p.obszar||$('#k_obszar').value||o.obszar||'cała Polska'}.${p.okres?`\nPriorytet: nabory, przy których pracę nad wnioskiem trzeba rozpocząć lub które trwają w okresie: ${p.okres}.`:''}\nUwzględnij: Fundusze Europejskie 2021–2027 (FERS i program regionalny właściwego województwa), NIW-CRSO (m.in. FIO, PROO), PFRON, programy ministerialne, Erasmus+, Fundusze EOG i norweskie, programy samorządowe i fundacji. Uwzględnij wyłącznie nabory, których termin zakończenia przypada po ${dzis} lub jeszcze nie został ogłoszony (zapowiedzi z harmonogramów).\nDaty podawaj tylko wtedy, gdy wynikają ze źródła; w przeciwnym razie null. Link musi prowadzić do ogłoszenia lub harmonogramu.\nZwróć JSON: {"nabory":[{"nazwa":"…","program":"…","instytucja":"instytucja ogłaszająca","zasieg":"UE|krajowy|regionalny","start":"RRRR-MM-DD lub null","koniec":"RRRR-MM-DD lub null","kwota":"tekst lub null","dopasowanie":"1–2 zdania, dlaczego pasuje","link":"https://…"}]} – najwyżej 15 pozycji, najlepiej dopasowane najpierw.`,{webSearch:true,modelTier:'complex',maxUses:12});
     const nowe=(Array.isArray(v?.nabory)?v.nabory:[]).map(n=>({nazwa:String(n.nazwa||'Nabór'),program:String(n.program||''),instytucja:String(n.instytucja||''),zasieg:String(n.zasieg||''),
       start:pD(n.start)?n.start:null,koniec:pD(n.koniec)?n.koniec:null,kwota:n.kwota?String(n.kwota):'',dopasowanie:String(n.dopasowanie||''),link:String(n.link||''),zrodlo:'asystent'}));
     const stare=NAB(),klucz=n=>(n.link||n.nazwa).toLowerCase();
     nowe.forEach(n=>{const j=stare.findIndex(x=>klucz(x)===klucz(n));if(j<0)stare.push(n);else if(stare[j].zrodlo!=='recznie')stare[j]=Object.assign(stare[j],n,{pisac:stare[j].pisac})});
     LS.set('wizjo.nabory',stare);kSet({ost:Date.now(),zrodla:askJSON.src||[]});renderKal();
-    st.textContent=`Znaleziono nabory: ${nowe.length}. Sprawdź daty w ogłoszeniach.`;if(cicho)toast(`Zaktualizowano kalendarz naborów (${nowe.length}).`)}
-  catch(err){st.innerHTML=`<span class="err">${esc(err.message||'Błąd wyszukiwania.')}</span>`}finally{b.disabled=false}}
+    st.textContent=`Znaleziono nabory: ${nowe.length}. Sprawdź daty w ogłoszeniach.`;if(cicho)toast(`Zaktualizowano kalendarz naborów (${nowe.length}).`);czujnik();return nowe}
+  catch(err){st.innerHTML=`<span class="err">${esc(err.message||'Błąd wyszukiwania.')}</span>`;if(p.rzuc)throw err;return []}finally{b.disabled=false}}
 $('#k_szukaj').onclick=()=>{kSet({kto:$('#k_kto').value,obszar:$('#k_obszar').value});szukajNaborow(false)};
 function edytuj(i){const n=i==null?{nazwa:'',program:'',instytucja:'',zasieg:'',start:null,koniec:null,kwota:'',dopasowanie:'',link:'',zrodlo:'recznie'}:NAB()[i];
   const box=document.createElement('div');box.className='item nabed';box.innerHTML=`<div class="g3" style="width:100%">
@@ -620,6 +638,55 @@ $('#k_ics').onclick=()=>{const E=zdarzenia();if(!E.length){toast('Brak terminów
   pobierz(new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//PCR Butterfly//WIZJO//PL','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join('\r\n')],{type:'text/calendar'}),'WIZJO_nabory.ics');
   toast('Pobrano plik .ics – otwórz go, aby dodać terminy do kalendarza.')};
 function autoNabory(){const o=KO();if(o.auto==='1'&&OPT().api&&(o.kto||S.f.wn)&&Date.now()-(o.ost||0)>7*864e5)setTimeout(()=>szukajNaborow(true),4000)}
+
+/* ---------- czujny asystent: polecenia zwykłym językiem ---------- */
+const AG={msgs:[]};
+const instytucje=()=>{const m={};Object.values(allW()).forEach(w=>{[[w.f?.wn,w.profWn],[w.f?.pa,w.profPa]].forEach(([n,p])=>{if(n&&!m[n])m[n]=(p||'').slice(0,700)})});
+  return Object.entries(m).map(([n,p])=>`– ${n}${p?': '+p:''}`).join('\n')||'brak zapisanych instytucji'};
+const AG_TOOLS=[
+ {name:'szukaj_naborow',description:'Wyszukuje w internecie aktualne i zapowiedziane nabory dla wskazanej instytucji i dopisuje je do kalendarza naborów w aplikacji. Zwraca listę naborów z datami. Używaj, gdy użytkownik prosi o znalezienie projektu, konkursu, naboru lub finansowania.',
+  input_schema:{type:'object',properties:{kto:{type:'string',description:'Kto aplikuje: nazwa i charakter instytucji, grupa docelowa, tematyka'},obszar:{type:'string',description:'Województwo lub obszar, jeśli znany'},okres:{type:'string',description:'Okres, którego dotyczy prośba, np. „grudzień 2026” albo „najbliższe 3 miesiące”'}},required:['kto'],additionalProperties:false}},
+ {name:'zaloz_wniosek',description:'Zakłada w aplikacji nowy wniosek i wypełnia dane wyjściowe, a następnie otwiera zakładkę „Dane wyjściowe”. Używaj, gdy użytkownik chce zacząć pisać wniosek do konkretnego naboru lub na konkretny pomysł.',
+  input_schema:{type:'object',properties:{tytul:{type:'string'},wnioskodawca:{type:'string'},partner:{type:'string'},program:{type:'string',description:'Program i nabór, z linkiem i terminem, jeśli znane'},obszar:{type:'string'},problem:{type:'string'},pomysl:{type:'string'},potrzeby:{type:'string'},grupa:{type:'string'},okres:{type:'string'},kwota:{type:'string'}},required:['wnioskodawca'],additionalProperties:false}},
+ {name:'otworz_zakladke',description:'Otwiera zakładkę aplikacji.',input_schema:{type:'object',properties:{zakladka:{type:'string',enum:['moje_wnioski','dane','analiza','tresc','budzet','word','kalendarz','ustawienia']}},required:['zakladka'],additionalProperties:false}}
+];
+async function agTool(name,inp){
+  if(name==='szukaj_naborow'){const L=await szukajNaborow(true,{kto:inp.kto,obszar:inp.obszar,okres:inp.okres,rzuc:true});
+    return JSON.stringify((L||[]).map(n=>({nazwa:n.nazwa,program:n.program,start:n.start,koniec:n.koniec,zacznij_pisac:pisac(n),link:n.link,dopasowanie:n.dopasowanie})))}
+  if(name==='zaloz_wniosek'){S=blank();const map={tytul:'tytul',wnioskodawca:'wn',partner:'pa',program:'program',obszar:'obszar',problem:'problem',pomysl:'pomysl',potrzeby:'potrzeby',grupa:'grupa',okres:'okres',kwota:'kwota'};
+    Object.entries(map).forEach(([a,b])=>{if(inp[a])S.f[b]=String(inp[a])});const stary=Object.values(allW()).find(w=>w.f?.wn===S.f.wn&&w.profWn);if(stary){S.profWn=stary.profWn;S.f.wnInfo=stary.f.wnInfo||''}
+    fill();save();go(1);return 'Wniosek założony i otwarty. Uzupełnione pola: '+Object.keys(inp).join(', ')}
+  if(name==='otworz_zakladke'){const v={moje_wnioski:0,dane:1,analiza:2,tresc:3,budzet:4,word:5,kalendarz:7,ustawienia:6}[inp.zakladka];go(v??1);return 'Otwarto.'}
+  return 'Nieznane narzędzie.'}
+function agLog(kto,txt){const d=document.createElement('div');d.className='msg '+kto;d.textContent=txt;$('#ag_log').append(d);d.scrollIntoView({block:'nearest'});return d}
+async function agent(polecenie){const opt=OPT();if(!opt.api){go(6);toast('Wpisz klucz API w Ustawieniach.');return}
+  agLog('ja',polecenie);const st=agLog('as','');st.innerHTML='<span class="dot run"></span>Pracuję…';
+  const dzis=new Date(),sys=`${STYL}\n\nJesteś czujnym asystentem aplikacji WIZJO, która pomaga zespołowi PCR Butterfly pisać wnioski projektowe dla organizacji pozarządowych i partnerstw. Dzisiaj jest ${dzis.toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}.\nDziałaj od razu, bez dopytywania, gdy polecenie da się wykonać: sam uruchamiaj narzędzia aplikacji (wyszukiwanie naborów, zakładanie wniosku, otwieranie zakładek) i wyszukiwanie w internecie. Nazwy instytucji rozpoznawaj mimo literówek (np. „Perasada” = Stowarzyszenie PERSADA). Odpowiedź końcową pisz zwięźle, rzeczowo, zwykłym tekstem bez Markdown: co znalazłeś lub zrobiłeś, z terminami i rekomendacją następnego kroku. Daty podawaj tylko potwierdzone.\n\nInstytucje znane z wcześniejszych wniosków:\n${instytucje()}\n\nOtwarty wniosek: ${S.f.tytul||'bez tytułu'}; wnioskodawca: ${S.f.wn||'—'}; partner: ${S.f.pa||'—'}.\nNabory w kalendarzu: ${NAB().slice(0,20).map(n=>`${n.nazwa} (koniec ${n.koniec||'?'})`).join('; ')||'brak'}.`;
+  AG.msgs.push({role:'user',content:polecenie});
+  const tools=[...AG_TOOLS,...(opt.ws==='1'?[{type:'web_search_20260318',name:'web_search',max_uses:5,user_location:{type:'approximate',country:'PL'}}]:[])];
+  $('#ag_go').disabled=true;
+  try{for(let k=0;k<8;k++){
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':opt.api,'anthropic-version':'2023-06-01','anthropic-beta':'server-side-fallback-2026-07-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:opt.model,max_tokens:16000,output_config:{effort:'medium'},fallbacks:'default',system:sys,tools,messages:AG.msgs})}).catch(()=>null);
+    if(!r)throw{message:'Brak połączenia z serwerem asystenta.'};const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw{message:r.status===401?'Nieprawidłowy klucz API.':r.status===429?'Osiągnięto limit zapytań. Spróbuj za chwilę.':'Błąd asystenta: '+(j?.error?.message||r.status)};
+    AG.msgs.push({role:'assistant',content:j.content});
+    if(j.stop_reason==='refusal')throw{message:'Asystent odmówił wykonania polecenia. Przeformułuj je.'};
+    if(j.stop_reason==='pause_turn')continue;
+    const uses=(j.content||[]).filter(b=>b.type==='tool_use');
+    if(j.stop_reason!=='tool_use'||!uses.length){st.textContent=clean((j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n'))||'Gotowe.';break}
+    const wyniki=[];for(const u of uses){st.innerHTML=`<span class="dot run"></span>${esc({szukaj_naborow:'Szukam naborów w internecie – to może potrwać 1–3 minuty…',zaloz_wniosek:'Zakładam wniosek…',otworz_zakladke:'Otwieram zakładkę…'}[u.name]||'Pracuję…')}`;
+      try{wyniki.push({type:'tool_result',tool_use_id:u.id,content:await agTool(u.name,u.input||{})})}catch(err){wyniki.push({type:'tool_result',tool_use_id:u.id,content:'Błąd: '+(err.message||err),is_error:true})}}
+    AG.msgs.push({role:'user',content:wyniki});}
+  }catch(err){st.innerHTML=`<span class="err">${esc(err.message||'Błąd asystenta.')}</span>`;AG.msgs=[]}
+  finally{$('#ag_go').disabled=false;if(AG.msgs.length>30)AG.msgs=[]}}
+$('#ag_form').addEventListener('submit',e=>{e.preventDefault();const v=$('#ag_in').value.trim();if(!v)return;$('#ag_in').value='';agent(v)});
+$('#ag_nowa').onclick=()=>{AG.msgs=[];$('#ag_log').textContent=''};
+$('#ag_chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c){$('#ag_in').value=c.textContent;$('#ag_in').focus()}});
+function czujnik(){const dz=dISO(new Date()),za=new Date();za.setDate(za.getDate()+30);const gr=dISO(za);
+  const L=NAB().filter(n=>{const p=pisac(n);return p&&p<=gr&&(!n.koniec||n.koniec>=dz)}).sort((a,b)=>pisac(a).localeCompare(pisac(b)));
+  const el=$('#ag_alert');if(!L.length){el.classList.add('hide');return}el.classList.remove('hide');
+  el.innerHTML=`<b>W ciągu 30 dni warto zacząć pisać:</b> `+L.slice(0,5).map(n=>`${esc(n.nazwa)} (zacznij: ${pisac(n)<dz?"od razu":plD(pisac(n))}${n.koniec?', koniec: '+plD(n.koniec):''})`).join(' · ')+` <button class="btn plain sm ghost" data-go="7">Zobacz kalendarz</button>`}
 
 /* ---------- moje wnioski ---------- */
 function loadList(){const el=$('#myList'),L=Object.values(allW()).sort((a,b)=>(b.upd||0)-(a.upd||0));
@@ -648,7 +715,7 @@ async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncod
 async function keyOk(k){const m=String(k||'').trim().toUpperCase().match(/^WZ-([A-Z0-9]{5})-([A-Z0-9]{5})-([A-Z0-9]{4})$/);if(!m)return false;
   return (await sha('WIZJO|'+m[1]+m[2])).slice(0,4)===m[3]}
 function openApp(){$('#vWait').classList.add('hide');$('#vGate').classList.add('hide');$('#vApp').classList.remove('hide');fill();
-  go(OPT().api?1:6);if(!OPT().api)toast('Na początek wpisz klucz API asystenta.');autoNabory()}
+  go(OPT().api?1:6);if(!OPT().api)toast('Na początek wpisz klucz API asystenta.');czujnik();autoNabory()}
 $('#gateForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('#gateKey').value.trim().toUpperCase();if(!v)return;
   if(await keyOk(v)){LS.set('wizjo.k',v);openApp()}else $('#gateErr').textContent='Klucz jest nieprawidłowy.'});
 async function start(){

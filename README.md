@@ -10,6 +10,7 @@ Aplikacja dla zespołu PCR Butterfly do przygotowywania wniosków o dofinansowan
 4. **Treść wniosku** – 11 pól z licznikiem znaków na żywo (ze spacjami, bez spacji, słowa) i limitem ustawianym dla każdego pola; przyciski „Napisz to pole”, „Dopasuj do limitu”, „Wzmocnij merytorycznie”.
 5. **Budżet** – pozycje w podziale na zadania, koszty pośrednie, wkład własny, propozycja asystenta.
 6. **Word** – eksport całości do pliku .docx.
+8. **Zleć asystentowi** – polecenia zwykłym językiem (np. „znajdź mi na ten miesiąc projekt dla PERSADY”); asystent sam wyszukuje nabory, zakłada wniosek i otwiera zakładki; po uruchomieniu podpowiada, co w ciągu 30 dni zacząć pisać.
 7. **Kalendarz naborów** – asystent wyszukuje nabory (UE, krajowe, regionalne), wpisuje start, koniec i datę „zacznij pisać”; sprawdzanie raz w tygodniu po uruchomieniu; eksport do Google/Outlook (.ics).
 
 ## Jak działa technicznie
