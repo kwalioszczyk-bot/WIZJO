@@ -269,6 +269,14 @@ footer{color:var(--soft);font-size:13px;padding:10px 0 40px;text-align:center}
     </div>
     <ul class="prog" id="prog"></ul>
     <div id="secs"></div>
+    <div class="sec"><h3>Ocena ekspercka wniosku</h3>
+      <p class="note">Asystent ocenia napisane pola tak jak ekspert komisji oceny projektów: kryterium po kryterium, z punktacją, wskazaniem braków i gotowymi poprawkami. Cel: maksymalna liczba punktów w każdym kryterium. Wklej kartę oceny lub kryteria wyboru projektów z regulaminu naboru – bez nich asystent zastosuje typowe kryteria i spróbuje odnaleźć kartę oceny w internecie.</p>
+      <label for="f_karta">Karta oceny / kryteria wyboru projektów (opcjonalnie)</label>
+      <textarea id="f_karta" data-s="karta" rows="5" placeholder="Wklej treść karty oceny merytorycznej lub kryteriów z regulaminu naboru"></textarea>
+      <div class="row" style="margin-top:12px"><button class="btn" id="ocenBtn">Oceń wniosek według karty oceny</button><span class="note" id="ocenSt"></span></div>
+      <label for="f_ocena" style="margin-top:12px">Wynik oceny</label>
+      <textarea id="f_ocena" data-s="ocena" rows="14"></textarea>
+    </div>
     <div class="row" style="margin-top:20px"><button class="btn" data-go="4">Dalej: budżet</button></div>
   </section>
 
@@ -449,8 +457,17 @@ G. Wskaźniki: produktu i rezultatu (wspólne – WLWK, programowe, specyficzne 
 6) Limity znaków, kompletność załączników, aktualność danych w diagnozie (nie starsze niż 3 lata), podpisy lub złożenie w systemie przed terminem (nie w ostatniej godzinie naboru).
 
 9. GDZIE SZUKAĆ AKTUALNYCH NABORÓW I DOKUMENTÓW
-funduszeue.slaskie.pl (harmonogram FE SL, regulaminy, LSI2021); wup.katowice.pl; funduszeeuropejskie.gov.pl (wyszukiwarka dotacji, wytyczne); niw.gov.pl (NOWEFIO, PROO, Fundusz Młodzieżowy, Korpus Solidarności); pfron.gov.pl (konkursy dla organizacji pozarządowych); gov.pl/web/rodzina (Fundusz Solidarnościowy); bip.slaskie.pl i strony powiatów oraz gmin (otwarte konkursy ofert); erasmusplus.org.pl (Erasmus+); ngo.pl (przegląd konkursów).`;
-const SYS=[{type:'text',text:'Masz do dyspozycji bazę wiedzy eksperckiej WIZJO o pisaniu wniosków na 2027 r. Stosuj ją przy każdym zadaniu: przy analizie dopasowania, pisaniu pól, budżecie i wyszukiwaniu naborów. Dokumentacja konkretnego naboru ma pierwszeństwo.\n\n'+WIEDZA,cache_control:{type:'ephemeral'}}];
+funduszeue.slaskie.pl (harmonogram FE SL, regulaminy, LSI2021); wup.katowice.pl; funduszeeuropejskie.gov.pl (wyszukiwarka dotacji, wytyczne); niw.gov.pl (NOWEFIO, PROO, Fundusz Młodzieżowy, Korpus Solidarności); pfron.gov.pl (konkursy dla organizacji pozarządowych); gov.pl/web/rodzina (Fundusz Solidarnościowy); bip.slaskie.pl i strony powiatów oraz gmin (otwarte konkursy ofert); erasmusplus.org.pl (Erasmus+); ngo.pl (przegląd konkursów).
+
+10. PISANIE POD MAKSYMALNĄ LICZBĘ PUNKTÓW
+1) Cel każdego wniosku: maksymalna liczba punktów w każdym kryterium karty oceny. Żaden wniosek nie ma gwarancji dofinansowania (decyduje ranking, alokacja i ocena ekspertów), ale wniosek ma eliminować wszystkie możliwe przyczyny utraty punktów.
+2) Przed pisaniem pobierz kartę oceny i kryteria wyboru projektów danego naboru; dla każdego kryterium ustal, w którym polu wniosku należy je wykazać, i używaj w tekście sformułowań odpowiadających brzmieniu kryterium (oceniający szuka konkretnego zapisu).
+3) Kryteria dostępu i formalne muszą być spełnione bezwzględnie – ich niespełnienie oznacza odrzucenie wniosku niezależnie od jakości merytorycznej.
+4) Kryteria premiujące wykazuj jednoznacznie, w formie deklaracji z odniesieniem do numeru kryterium, tam gdzie dopuszcza to instrukcja.
+5) Każde twierdzenie poprzyj faktem: liczbą, źródłem danych, datą, nazwą dokumentu lub doświadczeniem z poprzednich projektów. Oceniający nie przyznaje punktów za deklaracje ogólne.
+6) Pisz językiem eksperckim: precyzyjnie, bezosobowo lub w trzeciej osobie, bez kolokwializmów, potocznych zwrotów, wykrzyknień, superlatywów niepopartych danymi, pytań retorycznych i zdrobnień.
+7) Przed złożeniem wykonaj samoocenę wniosku względem karty oceny (w WIZJO: „Ocena ekspercka wniosku” w zakładce Treść wniosku) i popraw każde kryterium ocenione poniżej maksimum.`;
+const SYS=[{type:'text',text:'Masz do dyspozycji bazę wiedzy eksperckiej WIZJO o pisaniu wniosków na 2027 r. Stosuj ją przy każdym zadaniu: przy analizie dopasowania, pisaniu pól, budżecie, ocenie wniosku i wyszukiwaniu naborów. Każdą treść wniosku pisz językiem eksperckim, bez kolokwializmów, pod maksymalną liczbę punktów w każdym kryterium karty oceny. Dokumentacja konkretnego naboru ma pierwszeństwo.\n\n'+WIEDZA,cache_control:{type:'ephemeral'}}];
 const blank=()=>({id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),f:{},profWn:'',profPa:'',profSrc:[],analiza:'',anSrc:[],budUwagi:'',
   sek:SEK.map(([k,t,lim])=>({k,t,lim,txt:''})),bud:{kp:20,wk:5,rows:[]},upd:Date.now()});
 let S=blank(),view=1,stop=false;
@@ -514,6 +531,13 @@ $('#secs').addEventListener('click',async e=>{if(e.target.id==='addSec'){S.sek.p
     toast(!ok?'Przeglądarka nie pozwoliła skopiować – zaznacz tekst i użyj Ctrl+C.':n>s.lim?`Skopiowano, ale tekst przekracza limit o ${(n-s.lim).toLocaleString('pl-PL')} – generator może go uciąć.`:`Skopiowano (${n.toLocaleString('pl-PL')} / ${(+s.lim).toLocaleString('pl-PL')} ${jedn(s)}). Wklej w generatorze: Ctrl+V.`);return}
   if(b.dataset.act==='del'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Potwierdź usunięcie';return}S.sek.splice(i,1);renderSecs();save();return}
   b.disabled=true;try{await secAct(b.dataset.act,i)}finally{b.disabled=false}});
+
+$('#ocenBtn').onclick=async()=>{if(!need())return;const w=S.sek.filter(s=>s.txt.trim());if(!w.length){toast('Najpierw napisz pola wniosku.');return}
+  const st=$('#ocenSt'),b=$('#ocenBtn');b.disabled=true;st.innerHTML='<span class="dot run"></span>Oceniam wniosek…';
+  try{const karta=(S.karta||'').trim();
+    const r=await ask(`${STYL}\n\nZadanie: przeprowadź rygorystyczną ocenę merytoryczną poniższego wniosku tak, jak ekspert komisji oceny projektów. Cel Wnioskodawcy: maksymalna liczba punktów w każdym kryterium.\n${karta?'Karta oceny / kryteria wyboru projektów podane przez użytkownika:\n'+karta:'Karty oceny nie podano. '+(S.f.program?'Jeśli to możliwe, odnajdź w internecie kartę oceny lub kryteria wyboru projektów naboru: '+S.f.program+'. ':'')+'W przeciwnym razie zastosuj typowe kryteria właściwego źródła finansowania z bazy wiedzy i zaznacz to.'}\n\nStruktura odpowiedzi (zwykły tekst bez Markdown):\n1) Kryteria dostępu i formalne: spełnione / zagrożone / niespełnione, z uzasadnieniem.\n2) Dla każdego kryterium merytorycznego: przewidywana liczba punktów / maksimum, uzasadnienie oceniającego, czego brakuje do maksimum, gotowa poprawka (konkretne zdania do wstawienia) ze wskazaniem pola wniosku.\n3) Zasady horyzontalne: standard minimum (punkty 0–5), dostępność, MRU, KPP, KPON, zrównoważony rozwój.\n4) Spójność: diagnoza – cele – zadania – wskaźniki – budżet; rozbieżności liczb.\n5) Język: fragmenty potoczne, ogólnikowe lub niepoparte danymi, z propozycją sformułowania eksperckiego.\n6) Przekroczenia limitów znaków.\n7) Łączna przewidywana punktacja i lista poprawek w kolejności od największego zysku punktowego.\nOceniaj surowo; nie zawyżaj punktacji. Nie obiecuj pewnego dofinansowania.\n\nDane projektu:\n${kontekst()}\n\nTreść wniosku:\n${S.sek.map(s=>`### ${s.t} (limit ${s.lim} ${jedn(s)}, obecnie ${dl(s)}):\n${s.txt.trim()||'[pole puste]'}`).join('\n\n')}`,{webSearch:!karta,modelTier:'complex',maxUses:4});
+    S.ocena=clean(r.text);$('#f_ocena').value=S.ocena;save();st.textContent='Gotowe. Wprowadź poprawki i oceń ponownie.'}
+  catch(err){st.innerHTML=`<span class="err">${esc(err.message||'Błąd asystenta.')}</span>`}finally{b.disabled=false}};
 
 /* ---------- asystent ---------- */
 /* Wywołanie Claude (Messages API) bezpośrednio z przeglądarki; klucz API z ustawień. */

@@ -77,3 +77,12 @@ G. Wskaźniki: produktu i rezultatu (wspólne – WLWK, programowe, specyficzne 
 
 9. GDZIE SZUKAĆ AKTUALNYCH NABORÓW I DOKUMENTÓW
 funduszeue.slaskie.pl (harmonogram FE SL, regulaminy, LSI2021); wup.katowice.pl; funduszeeuropejskie.gov.pl (wyszukiwarka dotacji, wytyczne); niw.gov.pl (NOWEFIO, PROO, Fundusz Młodzieżowy, Korpus Solidarności); pfron.gov.pl (konkursy dla organizacji pozarządowych); gov.pl/web/rodzina (Fundusz Solidarnościowy); bip.slaskie.pl i strony powiatów oraz gmin (otwarte konkursy ofert); erasmusplus.org.pl (Erasmus+); ngo.pl (przegląd konkursów).
+
+10. PISANIE POD MAKSYMALNĄ LICZBĘ PUNKTÓW
+1) Cel każdego wniosku: maksymalna liczba punktów w każdym kryterium karty oceny. Żaden wniosek nie ma gwarancji dofinansowania (decyduje ranking, alokacja i ocena ekspertów), ale wniosek ma eliminować wszystkie możliwe przyczyny utraty punktów.
+2) Przed pisaniem pobierz kartę oceny i kryteria wyboru projektów danego naboru; dla każdego kryterium ustal, w którym polu wniosku należy je wykazać, i używaj w tekście sformułowań odpowiadających brzmieniu kryterium (oceniający szuka konkretnego zapisu).
+3) Kryteria dostępu i formalne muszą być spełnione bezwzględnie – ich niespełnienie oznacza odrzucenie wniosku niezależnie od jakości merytorycznej.
+4) Kryteria premiujące wykazuj jednoznacznie, w formie deklaracji z odniesieniem do numeru kryterium, tam gdzie dopuszcza to instrukcja.
+5) Każde twierdzenie poprzyj faktem: liczbą, źródłem danych, datą, nazwą dokumentu lub doświadczeniem z poprzednich projektów. Oceniający nie przyznaje punktów za deklaracje ogólne.
+6) Pisz językiem eksperckim: precyzyjnie, bezosobowo lub w trzeciej osobie, bez kolokwializmów, potocznych zwrotów, wykrzyknień, superlatywów niepopartych danymi, pytań retorycznych i zdrobnień.
+7) Przed złożeniem wykonaj samoocenę wniosku względem karty oceny (w WIZJO: „Ocena ekspercka wniosku” w zakładce Treść wniosku) i popraw każde kryterium ocenione poniżej maksimum.
