@@ -1,5 +1,5 @@
 // WIZJO – praca offline: pliki aplikacji z pamięci podręcznej, asystent wymaga internetu.
-const CACHE = 'wizjo-v1';
+const CACHE = 'wizjo-v2';
 const FILES = ['./', 'index.html', 'jszip.min.js', 'manifest.webmanifest', 'ikona-192.png', 'ikona-512.png'];
 
 self.addEventListener('install', e => {

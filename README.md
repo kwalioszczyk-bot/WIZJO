@@ -25,3 +25,6 @@ Aplikacja dla zespołu PCR Butterfly do przygotowywania wniosków o dofinansowan
 - `index.html` – aplikacja
 - `jszip.min.js` – biblioteka do budowy pliku .docx (JSZip 3.10.1, licencja MIT)
 - `manifest.webmanifest`, `service-worker.js`, `ikona-*.png` – instalacja i praca offline
+
+## Baza wiedzy eksperta 2027
+Plik `wiedza-2027.md` zawiera bazę wiedzy o pisaniu wniosków na 2027 r. (stan na 17.12.2026). Ta sama treść jest wbudowana w `index.html` (stała `WIEDZA`) i trafia do asystenta jako instrukcja systemowa przy każdym zapytaniu. Przy aktualizacji zmieniaj oba miejsca.
